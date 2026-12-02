@@ -17,7 +17,7 @@ Vagrant.configure("2") do |config|
   # The url from where the 'config.vm.box' box will be fetched if it
   # doesn't already exist on the user's system.
   config.vm.box_url = "https://download.opensuse.org/tumbleweed/appliances/Tumbleweed.x86_64-libvirt.box"
-  config.vm.synced_folder ".", "/vagrant", disabled: true
+  config.vm.synced_folder ".", "/vagrant", type: "nfs", nfs_version: 4, nfs_udp: false
 
   config.vm.define "abdsalahS" do |s|
     s.vm.hostname = "abdsalahS"
@@ -28,6 +28,7 @@ Vagrant.configure("2") do |config|
       lv.memory = 2048
       lv.cpus = 2
     end
+    s.vm.provision "shell", path: "./scripts/server.sh"
   end
 
   config.vm.define "abdsalahSW" do |sw|
@@ -39,6 +40,7 @@ Vagrant.configure("2") do |config|
       lv.memory = 1024
       lv.cpus = 1
     end
+    sw.vm.provision "shell", path: "./scripts/agent.sh", args: ["192.168.56.110"]
   end
   # Create a forwarded port mapping which allows access to a specific port
   # within the machine from a port on the host machine. In the example below,
