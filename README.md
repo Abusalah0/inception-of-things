@@ -6,7 +6,7 @@ for p1 the server machine has 2048 megabytes ram because this is the minimum req
 
 ## Ubuntu development VM setup
 
-The project was developed inside an **Ubuntu 26.04.1 LTS VirtualBox VM**. The outer VirtualBox VM exposes SSH on host port `2222` and shares the repository at `/mnt/inception-of-things`. The Ubuntu VM runs the Vagrant machines with the **libvirt provider and QEMU**. Nested VirtualBox guests failed in this VM, so the Vagrantfiles select QEMU (`lv.driver = "qemu"`). Without nested hardware virtualization, QEMU uses software emulation and booting the guests can take several minutes.
+The project was developed inside an **Ubuntu 26.04.1 LTS VirtualBox VM**. The Ubuntu VM runs the Vagrant machines with the **libvirt provider and QEMU**. Nested VirtualBox guests failed in this VM, so the Vagrantfiles select QEMU (`lv.driver = "qemu"`). Without nested hardware virtualization, QEMU uses software emulation and booting the guests can take several minutes.
 
 ### Installed tools
 
