@@ -6,7 +6,39 @@
 #    By: abdsalah <abdsalah@student.42amman.com>    +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2026/12/03 15:14:26 by abdsalah          #+#    #+#              #
-#    Updated: 2026/12/03 15:14:26 by abdsalah         ###   ########.fr        #
+#    Updated: 2026/12/03 15:19:39 by abdsalah         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: apps123-ingress
+spec:
+  ingressClassName: traefik
+  defaultBackend:
+    service:
+      name: app3-service
+      port:
+        number: 80
+  rules:
+  - host: app1.com
+    http:
+      paths:
+      - pathType: Prefix
+        path: "/"
+        backend:
+          service:
+            name: app1-service
+            port: 
+              number: 80
+  - host: app2.com
+    http:
+      paths:
+      - pathType: Prefix
+        path: "/"
+        backend:
+          service:
+            name: app2-service
+            port: 
+              number: 80

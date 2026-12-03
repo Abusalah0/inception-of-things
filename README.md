@@ -38,3 +38,4 @@ The NFS server and `rpcbind` services are enabled on the Ubuntu VM. If libvirt a
 
 * [Vagrant tutorials](https://developer.hashicorp.com/vagrant/tutorials)
 * [Create a Multi-Node Cluster in Kubernetes (K3s) using Vagrant](https://medium.com/@dharsannanantharamancreate-a-high-availabilty-lightweight-kubernetes-k3s-cluster-using-vagrant-822a1e025855)
+* [K3s networking services](https://docs.k3s.io/networking/networking-services)
