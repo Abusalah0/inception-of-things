@@ -16,11 +16,6 @@ metadata:
   name: apps123-ingress
 spec:
   ingressClassName: traefik
-  defaultBackend:
-    service:
-      name: app3-service
-      port:
-        number: 80
   rules:
   - host: app1.com
     http:
@@ -41,4 +36,13 @@ spec:
           service:
             name: app2-service
             port: 
+              number: 80
+  - http:
+      paths:
+      - pathType: Prefix
+        path: "/"
+        backend:
+          service:
+            name: app3-service
+            port:
               number: 80
