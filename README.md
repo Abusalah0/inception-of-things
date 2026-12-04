@@ -2,7 +2,73 @@
 
 Im using opensuse tumbleweed as the base image, since HCP images are getting deprecated.
 
-for p1 the server machine has 2048 megabytes ram because this is the minimum required by k3s for a server machine.
+## Project parts
+
+### Part 1: K3s and Vagrant
+
+Two openSUSE Vagrant machines run a K3s cluster: one server at `192.168.56.110` and one agent at `192.168.56.111`.
+
+```mermaid
+flowchart LR
+    Host["Host<br/>Vagrant"] --> Server["abdsalahS<br/>K3s server<br/>192.168.56.110"]
+    Host --> Agent["abdsalahSW<br/>K3s agent<br/>192.168.56.111"]
+    Agent -->|joins| Server
+```
+
+From the repository root in the Ubuntu VM:
+
+```sh
+cd p1
+vagrant up
+vagrant ssh abdsalahS
+k get nodes
+```
+
+### Part 2: K3s applications
+
+One Vagrant machine runs three web applications on K3s. An Ingress sends `app1.com` to app 1, `app2.com` to app 2, and other requests to app 3. App 2 has three replicas.
+
+```mermaid
+flowchart TB
+    Host["Host browser"] --> Ingress
+    subgraph K3s["K3s on abdsalahS"]
+        Ingress["Ingress<br/>192.168.56.110"] -->|app1.com| App1["App 1"]
+        Ingress -->|app2.com| App2["App 2<br/>3 replicas"]
+        Ingress -->|other hosts| App3["App 3<br/>default"]
+    end
+```
+
+From the repository root in the Ubuntu VM:
+
+```sh
+cd p2
+vagrant up
+vagrant ssh abdsalahS
+k get pods
+k get deployments
+k get ingress
+```
+
+### Part 3: K3d and Argo CD
+
+K3d runs a cluster directly in the Ubuntu VM. Argo CD deploys the app into the `dev` namespace from a public GitHub repository and updates it when the image changes from `v1` to `v2`.
+
+```mermaid
+flowchart LR
+    Host["Host"] -->|push| GitHub["Public GitHub repo"]
+    GitHub -->|sync| Argo
+    DockerHub["Docker Hub<br/>wil42/playground"] -->|pull image| App
+    subgraph K3d["K3d cluster"]
+        Argo["Argo CD<br/>argocd namespace"] -->|deploy| App["Playground app<br/>dev namespace"]
+    end
+    App -->|view| Host
+```
+
+To access the ArgoCD UI forward its service:
+
+```bash
+kubectl -n argocd port-forward svc/argocd-server 8080:443
+```
 
 ## Ubuntu development VM setup
 
