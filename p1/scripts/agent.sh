@@ -21,3 +21,4 @@ until [ -s /vagrant/k3s_token ]; do
 done
 
 curl -sfL https://get.k3s.io | K3S_URL=https://$1:6443 K3S_TOKEN=$(cat /vagrant/k3s_token) sh -
+printf 'alias k=kubectl\n' > /etc/profile.d/k.sh

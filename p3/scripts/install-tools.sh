@@ -8,6 +8,12 @@ sudo systemctl enable --now docker
 sudo usermod -aG docker "$(id -un)"
 
 sudo snap install kubectl --classic
+
+for rc in "$HOME/.bashrc" "$HOME/.zshrc"; do
+  touch "$rc"
+  grep -qxF 'alias k=kubectl' "$rc" || printf '\nalias k=kubectl\n' >> "$rc"
+done
+
 wget -q -O - https://raw.githubusercontent.com/k3d-io/k3d/main/install.sh | bash
 
 
