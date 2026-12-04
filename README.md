@@ -36,7 +36,22 @@ The NFS server and `rpcbind` services are enabled on the Ubuntu VM. If libvirt a
 
 ## Resources
 
+### Vagrant
+
 * [Vagrant tutorials](https://developer.hashicorp.com/vagrant/tutorials)
+
+### K3s
+
 * [Create a Multi-Node Cluster in Kubernetes (K3s) using Vagrant](https://medium.com/@dharsannanantharamancreate-a-high-availabilty-lightweight-kubernetes-k3s-cluster-using-vagrant-822a1e025855)
 * [K3s networking services](https://docs.k3s.io/networking/networking-services)
-* [ K3D Kubernetes Tutorial: Local Clusters in Seconds [Step-by-Step] ](https://www.youtube.com/watch?v=ErhVmAEOUBM&t=183s)
+
+### K3D
+
+* [K3D Kubernetes Tutorial: Local Clusters in Seconds [Step-by-Step]](https://www.youtube.com/watch?v=ErhVmAEOUBM&t=183s)
+
+### ArgoCD
+
+* [Getting Started](https://argo-cd.readthedocs.io/en/stable/getting_started/)
+* [Core Concepts](https://argo-cd.readthedocs.io/en/stable/core_concepts/)
+* [Automated Sync Policy](https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/)
+* [Application Specification](https://argo-cd.readthedocs.io/en/stable/user-guide/application-specification/)
