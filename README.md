@@ -90,6 +90,8 @@ sudo usermod -aG libvirt "$USER"
 
 Log out and back in after adding the user to the `libvirt` group. VirtualBox is also installed in the Ubuntu VM from the earlier attempt, but it is not the provider used by these Vagrantfiles. The openSUSE Tumbleweed box comes from the distribution's download server through `config.vm.box_url` in each Vagrantfile, rather than the HashiCorp box registry.
 
+An important note is to add the HashiCorp repo to apt before installing vagrant.
+
 ### Part 1 NFS access
 
 The Ubuntu VM's UFW firewall initially blocked the Part 1 guests from mounting the NFS share. The libvirt guest network uses `virbr1` at `192.168.121.1/24` in this VM. Allow NFSv4's TCP port only from that network:
