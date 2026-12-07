@@ -6,7 +6,7 @@ Im using opensuse tumbleweed as the base image, since HCP images are getting dep
 
 ### Part 1: K3s and Vagrant
 
-Two openSUSE Vagrant machines run a K3s cluster: one server at `192.168.56.110` and one agent at `192.168.56.111`.
+Two openSUSE Vagrant machines run a K3s cluster: one server at `192.168.56.110` and one agent at `192.168.56.111`. Part 1 disables the unused Traefik, ServiceLB, and metrics server add-ons to keep the two-machine test light.
 
 ```mermaid
 flowchart LR
@@ -18,8 +18,10 @@ flowchart LR
 From the repository root in the Ubuntu VM:
 
 ```sh
+./p1/scripts/build-box.sh
 cd p1
-vagrant up
+vagrant up abdsalahS
+vagrant up abdsalahSW
 vagrant ssh abdsalahS
 k get nodes
 ```
@@ -41,6 +43,7 @@ flowchart TB
 From the repository root in the Ubuntu VM:
 
 ```sh
+./p1/scripts/build-box.sh
 cd p2
 vagrant up
 vagrant ssh abdsalahS
@@ -76,9 +79,14 @@ The project was developed inside an **Ubuntu 26.04.1 LTS VirtualBox VM**. The Ub
 
 ### Installed tools
 
-The Ubuntu VM has Vagrant 2.4.9, the `vagrant-libvirt` 0.12.2 plugin, libvirt 12.0.0, and QEMU 10.2.1. The relevant Ubuntu packages are:
+The Ubuntu VM has Vagrant 2.4.9, the `vagrant-libvirt` 0.12.2 plugin, libvirt 12.0.0, and QEMU 10.2.1. Add [HashiCorp's APT repository](https://developer.hashicorp.com/vagrant/install) before installing Vagrant:
 
 ```sh
+sudo apt update
+sudo apt install -y wget gpg
+wget -O- https://apt.releases.hashicorp.com/gpg | sudo gpg --dearmor -o /usr/share/keyrings/hashicorp-archive-keyring.gpg
+. /etc/os-release
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] https://apt.releases.hashicorp.com ${UBUNTU_CODENAME} main" | sudo tee /etc/apt/sources.list.d/hashicorp.list
 sudo apt update
 sudo apt install -y vagrant qemu-system-x86 qemu-utils \
   libvirt-daemon-system libvirt-daemon-driver-qemu libvirt-clients \
@@ -88,19 +96,30 @@ vagrant plugin install vagrant-libvirt
 sudo usermod -aG libvirt "$USER"
 ```
 
-Log out and back in after adding the user to the `libvirt` group. VirtualBox is also installed in the Ubuntu VM from the earlier attempt, but it is not the provider used by these Vagrantfiles. The openSUSE Tumbleweed box comes from the distribution's download server through `config.vm.box_url` in each Vagrantfile, rather than the HashiCorp box registry.
+Log out and back in after adding the user to the `libvirt` group. VirtualBox is also installed in the Ubuntu VM from the earlier attempt, but it is not the provider used by these Vagrantfiles.
+
+Part 1 uses two QEMU guests. On the 8 GB Ubuntu VM, K3s startup needed 2 GB of swap. Create it once and keep it enabled after reboot:
+
+```sh
+sudo fallocate -l 2G /swapfile
+sudo chmod 600 /swapfile
+sudo mkswap /swapfile
+sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+```
+
+Run `./p1/scripts/build-box.sh` once before starting Part 1 or Part 2. It downloads the official openSUSE Tumbleweed libvirt box, checks its SHA-256 checksum, enables Wicked in the clean image, and creates `p1/boxes/iot-opensuse-wicked-libvirt.box`. Both Vagrantfiles use that local box. The generated box is excluded from Git and can be rebuilt on another Ubuntu VM with the same command.
 
 An important note is to add the HashiCorp repo to apt before installing vagrant.
 
 ### Part 1 NFS access
 
-The Ubuntu VM's UFW firewall initially blocked the Part 1 guests from mounting the NFS share. The libvirt guest network uses `virbr1` at `192.168.121.1/24` in this VM. Allow NFSv4's TCP port only from that network:
+UFW blocked the Part 1 guests from mounting the NFS share. Disable it in the Ubuntu development VM before running `vagrant up`:
 
 ```sh
-sudo ufw allow in on virbr1 from 192.168.121.0/24 to 192.168.121.1 port 2049 proto tcp
+sudo systemctl enable --now nfs-kernel-server rpcbind
+sudo ufw disable
 ```
-
-The NFS server and `rpcbind` services are enabled on the Ubuntu VM. If libvirt assigns a different bridge or subnet after moving the Ubuntu VM, check `ip -br addr` and adjust the firewall rule accordingly.
 
 ## Resources
 

@@ -24,11 +24,11 @@ Vagrant.configure("2") do |config|
 
   # Every Vagrant development environment requires a box. You can search for
   # boxes at https://vagrantcloud.com/search.
-  config.vm.box = "iot-opensuse"
+  config.vm.box = "iot-opensuse-wicked"
 
   # The url from where the 'config.vm.box' box will be fetched if it
   # doesn't already exist on the user's system.
-  config.vm.box_url = "https://download.opensuse.org/tumbleweed/appliances/Tumbleweed.x86_64-libvirt.box"
+  config.vm.box_url = "file://#{File.expand_path('boxes/iot-opensuse-wicked-libvirt.box', __dir__)}"
 
   # Disable the default share of the current code directory. Doing this
   # provides improved isolation between the vagrant box and your host
@@ -68,7 +68,7 @@ Vagrant.configure("2") do |config|
       lv.qemu_use_session = false
       lv.driver = "qemu"
       lv.memory = 2048
-      lv.cpus = 2
+      lv.cpus = 1
     end
     # Enable provisioning with a shell script. Additional provisioners such as
     # Ansible, Chef, Docker, Puppet and Salt are also available. Please see the
