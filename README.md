@@ -1,6 +1,8 @@
 # inception-of-things
 
 Parts 1 and 2 use the official Fedora Cloud 45 libvirt box published by Fedora, without the HCP Vagrant registry.
+<br>
+official Fedora 45 box has a known bug when setting private static IPs there are workaround like this [one](https://github.com/hashicorp/vagrant/issues/13679), I choose to configure the interfaces in the provisioning script.
 
 ## Project parts
 
