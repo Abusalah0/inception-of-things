@@ -1,17 +1,10 @@
-# **************************************************************************** #
-#                                                                              #
-#                                                         :::      ::::::::    #
-#    agent.sh                                           :+:      :+:    :+:    #
-#                                                     +:+ +:+         +:+      #
-#    By: abdsalah <abdsalah@student.42amman.com>    +#+  +:+       +#+         #
-#                                                 +#+#+#+#+#+   +#+            #
-#    Created: 2026/12/03 15:14:47 by abdsalah          #+#    #+#              #
-#    Updated: 2026/12/05 20:50:03 by abdsalah         ###   ########.fr        #
-#                                                                              #
-# **************************************************************************** #
+#!/usr/bin/env bash
 
-printf 'BOOTPROTO=static\nIPADDR=192.168.56.111/24\nSTARTMODE=auto\n' > /etc/sysconfig/network/ifcfg-eth1
-wicked ifup eth1
+set -eo pipefail
+
+private_connection=$(nmcli -g GENERAL.CONNECTION device show ens6)
+nmcli connection modify "$private_connection" ipv4.method manual ipv4.addresses 192.168.56.111/24 ipv4.never-default yes
+nmcli connection up "$private_connection" ifname ens6
 
 deadline=$(( $(date +%s) + 900 ))
 echo "Waiting for the server's current K3s token"
@@ -24,5 +17,5 @@ until [ -s /vagrant/k3s_token ] &&
     sleep 1
 done
 
-curl -sfL https://get.k3s.io | K3S_URL=https://$1:6443 K3S_TOKEN=$(cat /vagrant/k3s_token) sh -
+curl -sfL https://get.k3s.io | K3S_URL=https://$1:6443 K3S_TOKEN=$(cat /vagrant/k3s_token) INSTALL_K3S_EXEC="agent --node-ip 192.168.56.111" sh -
 printf 'alias k=kubectl\n' > /etc/profile.d/k.sh
