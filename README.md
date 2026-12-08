@@ -1,12 +1,12 @@
 # inception-of-things
 
-Im using opensuse tumbleweed as the base image, since HCP images are getting deprecated.
+Parts 1 and 2 use the official Fedora Cloud 45 libvirt box published by Fedora, without the HCP Vagrant registry.
 
 ## Project parts
 
 ### Part 1: K3s and Vagrant
 
-Two openSUSE Vagrant machines run a K3s cluster: one server at `192.168.56.110` and one agent at `192.168.56.111`. Part 1 disables the unused Traefik, ServiceLB, and metrics server add-ons to keep the two-machine test light.
+Two Fedora Vagrant machines run a K3s cluster: one server at `192.168.56.110` and one agent at `192.168.56.111`. Part 1 disables the unused Traefik, ServiceLB, and metrics server add-ons to keep the two-machine test light.
 
 ```mermaid
 flowchart LR
@@ -15,10 +15,9 @@ flowchart LR
     Agent -->|joins| Server
 ```
 
-From the repository root in the Ubuntu VM:
+From the repository root in the Debian VM:
 
 ```sh
-./p1/scripts/build-box.sh
 cd p1
 vagrant up abdsalahS
 vagrant up abdsalahSW
@@ -40,10 +39,9 @@ flowchart TB
     end
 ```
 
-From the repository root in the Ubuntu VM:
+From the repository root in the Debian VM:
 
 ```sh
-./p1/scripts/build-box.sh
 cd p2
 vagrant up
 vagrant ssh abdsalahS
@@ -54,7 +52,7 @@ k get ingress
 
 ### Part 3: K3d and Argo CD
 
-K3d runs a cluster directly in the Ubuntu VM. Argo CD deploys the app into the `dev` namespace from a public GitHub repository and updates it when the image changes from `v1` to `v2`.
+K3d runs a cluster directly in the development VM. Argo CD deploys the app into the `dev` namespace from a public GitHub repository and updates it when the image changes from `v1` to `v2`.
 
 ```mermaid
 flowchart LR
@@ -73,53 +71,24 @@ To access the ArgoCD UI forward its service:
 kubectl -n argocd port-forward svc/argocd-server 8080:443
 ```
 
-## Ubuntu development VM setup
+## Debian development VM setup
 
-The project was developed inside an **Ubuntu 26.04.1 LTS VirtualBox VM**. The Ubuntu VM runs the Vagrant machines with the **libvirt provider and QEMU**. Nested VirtualBox guests failed in this VM, so the Vagrantfiles select QEMU (`lv.driver = "qemu"`). Without nested hardware virtualization, QEMU uses software emulation and booting the guests can take several minutes.
+The Vagrant host is a **Debian 13 (Trixie) VirtualBox VM**. It runs the Fedora guests through libvirt. Nested KVM stalled during Fedora boot in this VM, so Parts 1 and 2 select QEMU software emulation (`lv.driver = "qemu"`). Guest boot and provisioning therefore take longer than with KVM.
 
-### Installed tools
-
-The Ubuntu VM has Vagrant 2.4.9, the `vagrant-libvirt` 0.12.2 plugin, libvirt 12.0.0, and QEMU 10.2.1. Add [HashiCorp's APT repository](https://developer.hashicorp.com/vagrant/install) before installing Vagrant:
+Install Vagrant and the libvirt provider from Debian's repositories. Do not use the Ubuntu-specific APT instructions or install a second `vagrant-libvirt` plugin from RubyGems.
 
 ```sh
 sudo apt update
-sudo apt install -y wget gpg
-wget -O- https://apt.releases.hashicorp.com/gpg | sudo gpg --dearmor -o /usr/share/keyrings/hashicorp-archive-keyring.gpg
-. /etc/os-release
-echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] https://apt.releases.hashicorp.com ${UBUNTU_CODENAME} main" | sudo tee /etc/apt/sources.list.d/hashicorp.list
-sudo apt update
-sudo apt install -y vagrant qemu-system-x86 qemu-utils \
-  libvirt-daemon-system libvirt-daemon-driver-qemu libvirt-clients \
-  nfs-kernel-server nfs-common rpcbind ufw \
-  build-essential libvirt-dev ruby-dev pkg-config
-vagrant plugin install vagrant-libvirt
-sudo usermod -aG libvirt "$USER"
+sudo apt install -y git vagrant vagrant-libvirt qemu-system-x86 qemu-utils \
+  libvirt-daemon-system libvirt-daemon-driver-qemu libvirt-daemon-config-network \
+  libvirt-clients nfs-kernel-server nfs-common rpcbind
+sudo usermod -aG libvirt,kvm "$USER"
+sudo systemctl enable --now libvirtd nfs-kernel-server rpcbind
 ```
 
-Log out and back in after adding the user to the `libvirt` group. VirtualBox is also installed in the Ubuntu VM from the earlier attempt, but it is not the provider used by these Vagrantfiles.
+Log out and back in to activate the new group memberships. Check the libvirt network with `virsh -c qemu:///system net-list --all`. If `default` is inactive, start it with `virsh -c qemu:///system net-start default`, then enable it at boot with `virsh -c qemu:///system net-autostart default`.
 
-Part 1 uses two QEMU guests. On the 8 GB Ubuntu VM, K3s startup needed 2 GB of swap. Create it once and keep it enabled after reboot:
-
-```sh
-sudo fallocate -l 2G /swapfile
-sudo chmod 600 /swapfile
-sudo mkswap /swapfile
-sudo swapon /swapfile
-echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
-```
-
-Run `./p1/scripts/build-box.sh` once before starting Part 1 or Part 2. It downloads the official openSUSE Tumbleweed libvirt box, checks its SHA-256 checksum, enables Wicked in the clean image, and creates `p1/boxes/iot-opensuse-wicked-libvirt.box`. Both Vagrantfiles use that local box. The generated box is excluded from Git and can be rebuilt on another Ubuntu VM with the same command.
-
-An important note is to add the HashiCorp repo to apt before installing vagrant.
-
-### Part 1 NFS access
-
-UFW blocked the Part 1 guests from mounting the NFS share. Disable it in the Ubuntu development VM before running `vagrant up`:
-
-```sh
-sudo systemctl enable --now nfs-kernel-server rpcbind
-sudo ufw disable
-```
+Part 1 uses an NFSv4 share for its join token. The Vagrantfile sets `nfs_udp: false`, following [Fedora's NFS guidance](https://developer.fedoraproject.org/tools/vagrant/vagrant-nfs.html). The Debian host supplies NFS through `nfs-kernel-server`; Fedora's `nfs-utils` and `firewall-cmd` host instructions do not apply to Debian. Vagrant may ask for the Debian user's sudo password when it exports the share.
 
 ## Resources
 
